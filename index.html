@@ -1,0 +1,654 @@
+<title>Sambung Huruf Hijaiyah</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&family=Noto+Naskh+Arabic:wght@700&display=swap">
+<style>
+/* Satu tema: kereta kata di padang rumput. Setiap huruf naik satu gerbong; gerbong merapat = huruf bersambung. */
+:root {
+  --sky-top: #8fd3ff;
+  --sky-bot: #e6f7ff;
+  --hill: #8fd16a;
+  --hill-dark: #6bb84a;
+  --ink: #1d3557;
+  --ink-soft: #4f6485;
+  --card: #fffdf6;
+  --coral: #ff7a59;
+  --gold: #ffc93d;
+  --good: #1f9254;
+  --bad: #d64545;
+  --rail: #8a5a3b;
+  --f-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --f-body: "Nunito", system-ui, sans-serif;
+  --f-arab: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  --g: clamp(2.6rem, 11vw, 4.2rem);
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--sky-bot); color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ar { font-family: var(--f-arab); direction: rtl; }
+
+/* ---------- Pemandangan ---------- */
+.stage { position: relative; height: 100%; overflow: hidden; touch-action: manipulation; background: linear-gradient(var(--sky-top), var(--sky-bot) 62%); }
+.sun { position: absolute; right: 7%; top: 9%; width: 84px; height: 84px; border-radius: 50%; background: #ffe066; box-shadow: 0 0 0 14px rgba(255, 224, 102, .35), 0 0 0 30px rgba(255, 224, 102, .15); }
+.cloud { position: absolute; height: 34px; border-radius: 40px; background: #fff; opacity: .9; animation: drift linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 46%; height: 150%; left: 14%; top: -60%; }
+.cloud::after { width: 34%; height: 120%; right: 16%; top: -40%; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 32%; }
+
+/* ---------- HUD ---------- */
+.hud { position: absolute; left: 0; right: 0; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); }
+.icon-btn { width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--card); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(29, 53, 87, .2); flex: none; }
+.icon-btn svg { width: 24px; height: 24px; }
+.progress { margin-inline: auto; display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 18px; padding: 6px 14px; box-shadow: 0 5px 0 rgba(29, 53, 87, .18); font-family: var(--f-display); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress svg { width: 30px; height: 24px; }
+.logo-hud { width: 50px; height: 50px; border-radius: 12px; flex: none; box-shadow: 0 4px 0 rgba(29, 53, 87, .2); background: #fff; }
+.side { display: flex; gap: 8px; }
+
+/* ---------- Area main ---------- */
+.play { position: absolute; inset: 0; z-index: 3; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 74px max(12px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+.pic { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 24px; padding: 10px 12px 10px 10px; box-shadow: 0 6px 0 rgba(29, 53, 87, .16); }
+.emoji { width: 92px; height: 92px; border-radius: 18px; background: #e8f5fb; display: grid; place-items: center; font-size: 3.6rem; line-height: 1; }
+.pic-text { display: grid; }
+.lbl { font-size: .76rem; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.mean { font-family: var(--f-display); font-weight: 800; font-size: 1.7rem; line-height: 1.1; }
+.say { width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--coral); color: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 4px 0 #c9553a; }
+.say svg { width: 26px; height: 26px; }
+.dir { margin: 0; font-weight: 800; color: var(--ink-soft); font-size: .95rem; display: flex; align-items: center; gap: 6px; }
+.dir svg { width: 34px; height: 16px; }
+
+/* Rel & gerbong. direction: rtl, jadi huruf pertama ada di paling kanan. */
+.track { position: relative; padding: 8px 10px 22px; max-width: 100%; box-sizing: border-box; }
+.track::after { content: ""; position: absolute; left: -40px; right: -40px; bottom: 4px; height: 8px; border-radius: 4px;
+  background: repeating-linear-gradient(90deg, var(--rail) 0 6px, transparent 6px 22px), linear-gradient(transparent 40%, #6b4a33 40% 70%, transparent 70%); }
+.rail { position: relative; display: flex; direction: rtl; gap: 14px; justify-content: center; font-size: var(--g); transition: gap .6s ease, padding .6s ease, background-color .4s, box-shadow .4s; border-radius: 22px; }
+.car { position: relative; box-sizing: border-box; width: calc(var(--g) * 1.3); height: calc(var(--g) * 1.75); border-radius: 16px; background: var(--card); border: 3px solid #d9e6ef;
+  display: grid; place-items: center; box-shadow: 0 5px 0 rgba(29, 53, 87, .16); transition: width .6s ease, border-width .5s, background-color .4s, box-shadow .4s, border-color .3s; }
+.car::before, .car::after { content: ""; position: absolute; bottom: calc(var(--g) * -.2); width: calc(var(--g) * .3); height: calc(var(--g) * .3); border-radius: 50%; background: #3a4a63; border: calc(var(--g) * .06) solid #8fa3bd; box-sizing: border-box; transition: opacity .3s; }
+.car::before { left: 10%; }
+.car::after { right: 10%; }
+.car .g { display: inline-block; white-space: pre; line-height: 1.75; font-weight: 700; transition: color .4s, transform .3s; }
+.car.empty { border-style: dashed; background: rgba(255, 253, 246, .7); }
+.car.empty .g { opacity: .22; }
+.car .g.q { font-family: var(--f-display); font-size: .7em; }
+.car.active { border-color: var(--gold); border-style: solid; animation: glow 1.1s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 5px 0 rgba(29, 53, 87, .16), 0 0 0 6px rgba(255, 201, 61, .55); } }
+.car.filled { border-color: #b9d7ea; }
+.rail.joined { gap: 0; padding: 0 .35em; background: var(--card); box-shadow: 0 6px 0 rgba(29, 53, 87, .16), 0 0 0 3px #b9d7ea; }
+.rail.joined .car { border-width: 0; background: transparent; box-shadow: none; }
+.rail.joined .car::before, .rail.joined .car::after { opacity: 0; }
+.rail.joined::before, .rail.joined::after { content: ""; position: absolute; bottom: -14px; width: 22px; height: 22px; border-radius: 50%; background: #3a4a63; border: 4px solid #8fa3bd; box-sizing: border-box; }
+.rail.joined::before { left: 14%; }
+.rail.joined::after { right: 14%; }
+.car.lit .g, .rail.lit .g { transform: translateY(-6px); }
+.car.lit { animation: none; }
+
+/* Huruf pilihan */
+.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 560px; }
+.tile { width: 66px; height: 70px; border-radius: 18px; border: 0; background: #fff0c2; box-shadow: 0 5px 0 #e2bb72; font-family: var(--f-arab); font-weight: 700; font-size: 2.3rem; line-height: 1; padding-top: .12em; display: grid; place-items: center; transition: transform .1s; }
+.tile:active { transform: translateY(3px); box-shadow: 0 2px 0 #e2bb72; }
+.tile.used { visibility: hidden; }
+.tile.shake { animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.tile.hint { box-shadow: 0 5px 0 #e2bb72, 0 0 0 5px var(--gold), 0 0 22px 6px rgba(255, 201, 61, .8); animation: bob 1s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.tile.flying { position: absolute; z-index: 8; margin: 0; pointer-events: none; }
+
+/* Hasil */
+.result { display: grid; gap: 12px; justify-items: center; background: var(--card); border-radius: 24px; padding: 14px 20px 16px; box-shadow: 0 6px 0 rgba(29, 53, 87, .16); animation: bannerIn .35s ease-out; max-width: 100%; box-sizing: border-box; }
+.spell { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; font-weight: 700; font-size: 2rem; line-height: 1.6; }
+.spell .pc { display: inline-block; transition: transform .25s; }
+.spell .op { font-family: var(--f-display); color: var(--ink-soft); font-size: .8em; }
+.spell .word { font-size: 1.5em; color: var(--ink); transition: transform .25s; }
+.spell .lit { transform: translateY(-6px) scale(1.15); }
+.note { margin: 0; font-weight: 700; color: var(--ink-soft); font-size: .92rem; text-align: center; max-width: 40ch; }
+.note .ar { font-size: 1.35em; }
+
+/* ---------- Layar & panel ---------- */
+.overlay { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(29, 83, 120, .3); box-sizing: border-box; }
+.panel { width: min(640px, 100%); background: var(--card); border-radius: 28px; padding: 24px clamp(18px, 4vw, 36px) 28px; box-shadow: 0 10px 0 rgba(29, 83, 120, .3); display: grid; gap: 16px; justify-items: center; text-align: center; box-sizing: border-box; }
+.logo-top { width: 78px; height: 78px; border-radius: 18px; box-shadow: 0 4px 0 rgba(29, 53, 87, .15); }
+.title { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.3rem); line-height: 1; margin: 0; text-wrap: balance; }
+.title em { font-style: normal; color: var(--coral); }
+.title .ar { display: block; font-size: .5em; color: var(--ink-soft); margin-top: 10px; }
+.lead { margin: 0; font-size: 1.05rem; color: var(--ink-soft); font-weight: 700; text-wrap: balance; max-width: 46ch; }
+.demo { display: flex; align-items: center; gap: 10px; font-size: 2rem; font-weight: 700; color: var(--ink); }
+.demo .op { font-family: var(--f-display); color: var(--ink-soft); font-size: .8em; }
+fieldset { border: 0; margin: 0; padding: 0; width: 100%; }
+legend { font-family: var(--f-display); font-weight: 800; font-size: 1.05rem; padding: 0; margin: 0 auto 8px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip > span { display: grid; gap: 2px; padding: 9px 14px; border-radius: 16px; background: #e8f5fb; border: 3px solid transparent; font-weight: 800; min-width: 92px; cursor: pointer; transition: transform .12s; }
+.chip > span small { font-family: var(--f-arab); font-size: .95rem; font-weight: 700; color: var(--ink-soft); direction: rtl; }
+.chip > span small.lt { font-family: var(--f-body); direction: ltr; font-size: .78rem; }
+.chip input:checked + span { background: #fff0c2; border-color: var(--gold); transform: translateY(-2px); }
+.btn { border: 0; border-radius: 999px; padding: 13px 32px; font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; background: var(--coral); color: #fff; box-shadow: 0 6px 0 #c9553a; transition: transform .1s, box-shadow .1s, opacity .2s; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c9553a; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.alt { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #c4d3e0; border: 2px solid #dbe6ef; }
+.btn.small { padding: 10px 22px; font-size: 1.1rem; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.foot { font-size: .82rem; color: var(--ink-soft); margin: 0; }
+.stars { display: flex; gap: 6px; }
+.stars svg { width: 46px; height: 46px; }
+.stars .on path { fill: var(--gold); stroke: #d9a200; }
+.stars path { fill: #e4e9ef; stroke: #c9d2dc; stroke-width: 1.4; }
+.train { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 14px 6px; padding: 6px 0 4px; }
+.train .loco { font-size: 3.4rem; line-height: 1; }
+.wagon { position: relative; display: grid; justify-items: center; min-width: 78px; padding: 6px 8px 10px; border-radius: 14px; background: #e8f5fb; border: 3px solid #b9d7ea; animation: rollIn .5s ease-out backwards; }
+.wagon::before, .wagon::after { content: ""; position: absolute; bottom: -9px; width: 14px; height: 14px; border-radius: 50%; background: #3a4a63; }
+.wagon::before { left: 14px; }
+.wagon::after { right: 14px; }
+.wagon .e { font-size: 1.8rem; line-height: 1.1; }
+.wagon .w { font-size: 1.5rem; font-weight: 700; line-height: 1.5; }
+.wagon small { font-weight: 800; font-size: .74rem; color: var(--ink-soft); }
+@keyframes rollIn { from { transform: translateX(60px); opacity: 0; } }
+
+/* ---------- Pesan ---------- */
+@keyframes bannerIn { from { transform: scale(.6); opacity: 0; } }
+.toast { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; background: var(--card); border-radius: 18px; padding: 10px 18px; font-weight: 800; font-size: 1.05rem; box-shadow: 0 5px 0 rgba(29, 53, 87, .2); max-width: calc(100% - 32px); text-align: center; box-sizing: border-box; animation: bannerIn .25s ease-out; }
+.toast.top { bottom: auto; top: 74px; }
+.toast.good { color: var(--good); }
+.toast.bad { color: var(--bad); }
+.toast .ar { font-size: 1.3em; }
+
+@media (max-width: 620px) {
+  .icon-btn, .logo-hud { width: 44px; height: 44px; }
+  .play { padding-top: 66px; gap: 12px; }
+  .emoji { width: 72px; height: 72px; font-size: 2.8rem; }
+  .mean { font-size: 1.4rem; }
+  .tile { width: 58px; height: 62px; font-size: 2rem; }
+  .sun { width: 60px; height: 60px; top: 12%; }
+}
+@media (max-height: 520px) {
+  :root { --g: 2.4rem; }
+  .play { padding-top: 64px; gap: 8px; }
+  .emoji { width: 56px; height: 56px; font-size: 2.2rem; }
+  .pic { padding: 6px 10px 6px 6px; }
+  .tile { width: 54px; height: 54px; font-size: 1.8rem; }
+  .dir { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .car.active, .tile.hint { animation: none; }
+}
+</style>
+
+<div class="stage" id="stage">
+  <div class="sun" aria-hidden="true"></div>
+  <div id="clouds" aria-hidden="true"></div>
+  <svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120 Q 180 40 380 110 T 780 100 T 1200 90 V300 H0Z" fill="#a8dd85"/>
+    <path d="M0 190 Q 260 120 560 180 T 1200 160 V300 H0Z" fill="var(--hill)"/>
+    <path d="M0 250 Q 300 210 640 245 T 1200 235 V300 H0Z" fill="var(--hill-dark)"/>
+  </svg>
+
+  <!-- HUD -->
+  <div class="hud" id="hud" hidden>
+    <div class="side">
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="Jeda">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#1d3557"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#1d3557"/></svg>
+      </button>
+    </div>
+    <div class="progress" aria-live="polite">
+      <svg viewBox="0 0 30 24"><rect x="2" y="5" width="18" height="12" rx="3" fill="#ff7a59"/><rect x="20" y="9" width="8" height="8" rx="2" fill="#ffc93d"/><rect x="6" y="1" width="5" height="5" rx="1" fill="#4f6485"/><circle cx="8" cy="19" r="3" fill="#3a4a63"/><circle cx="16" cy="19" r="3" fill="#3a4a63"/><circle cx="24" cy="19" r="3" fill="#3a4a63"/></svg>
+      <span>Kata <span id="progress">1/5</span></span>
+    </div>
+    <div class="side">
+      <button class="icon-btn" id="muteBtn" type="button" aria-label="Matikan suara" aria-pressed="false"></button>
+      <img class="logo-hud" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+    </div>
+  </div>
+
+  <!-- Permainan -->
+  <main class="play" id="play" hidden>
+    <div class="pic">
+      <div class="emoji" id="pEmoji" aria-hidden="true"></div>
+      <div class="pic-text"><span class="lbl">Ayo susun kata</span><span class="mean" id="pMean"></span></div>
+      <button class="say" id="sayBtn" type="button" aria-label="Dengarkan">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="dir" id="dirHint">Mulai dari kanan
+      <svg viewBox="0 0 34 16" aria-hidden="true"><path d="M32 8H4M10 2 3 8l7 6" fill="none" stroke="#4f6485" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </p>
+    <div class="track"><div class="rail ar" id="rail"></div></div>
+    <div class="tray" id="tray"></div>
+    <div class="result" id="result" hidden>
+      <div class="spell ar" id="spellLine"></div>
+      <p class="note" id="note" hidden></p>
+      <div class="row">
+        <button class="btn alt small" id="spellBtn" type="button">Eja Lagi</button>
+        <button class="btn small" id="nextBtn" type="button">Lanjut</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Menu -->
+  <div class="overlay" id="menu">
+    <form class="panel" id="menuForm">
+      <img class="logo-top" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      <h1 class="title">Sambung <em>Huruf</em><span class="ar">تَرْكِيبُ الكَلِمَات</span></h1>
+      <p class="lead">Naikkan huruf ke gerbong kereta dari kanan ke kiri. Saat gerbong merapat, huruf-hurufnya bersambung menjadi kata!</p>
+      <div class="demo ar" aria-label="Contoh: ba, alif, ba menjadi bab">
+        <span>ب</span><span class="op">+</span><span>ا</span><span class="op">+</span><span>ب</span><span class="op">=</span><span>بَاب</span>
+      </div>
+      <fieldset>
+        <legend>Pilih kata</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="len" value="short" checked><span>Kata Pendek<small>بَاب · قَلَم</small></span></label>
+          <label class="chip"><input type="radio" name="len" value="long"><span>Kata Panjang<small>كِتَاب · مَسْجِد</small></span></label>
+          <label class="chip"><input type="radio" name="len" value="mix"><span>Campur<small class="lt">pendek &amp; panjang</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Petunjuk</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="hint" value="see" checked><span>Ada Contoh<small class="lt">huruf samar di gerbong</small></span></label>
+          <label class="chip"><input type="radio" name="hint" value="ear"><span>Dengar Saja<small class="lt">lebih menantang</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Jumlah kata</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="count" value="5" checked><span>Sebentar<small class="lt">5 kata</small></span></label>
+          <label class="chip"><input type="radio" name="count" value="8"><span>Lama<small class="lt">8 kata</small></span></label>
+        </div>
+      </fieldset>
+      <button class="btn" type="submit">Ayo Mulai!</button>
+      <p class="foot">PAUD KB TAUD SaQu Zidna Ilma · Mengenal Huruf Hijaiyah</p>
+    </form>
+  </div>
+
+  <div class="overlay" id="pauseOv" hidden>
+    <div class="panel">
+      <img class="logo-top" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      <h2 class="title" style="font-size:2.2rem">Istirahat dulu</h2>
+      <div class="row">
+        <button class="btn" id="resumeBtn" type="button">Lanjut</button>
+        <button class="btn alt" id="menuBtn" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOv" hidden>
+    <div class="panel">
+      <img class="logo-top" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      <h2 class="title" style="font-size:clamp(2rem,6vw,2.8rem)">Masya Allah,<br><em>hebat sekali!</em></h2>
+      <div class="stars" id="stars" aria-label="Bintang"></div>
+      <p class="lead" id="endMsg"></p>
+      <div class="train" id="train" aria-label="Kereta kata yang sudah disusun"></div>
+      <div class="row">
+        <button class="btn" id="againBtn" type="button">Main Lagi</button>
+        <button class="btn alt" id="toMenuBtn" type="button">Ganti Pilihan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap"></div>
+</div>
+
+<script>
+(() => {
+  // [huruf, nama, nama Arab, file rekaman di folder audio/]
+  const LETTERS = [
+    ['ا','Alif','ألف','alif'],['ب','Ba','باء','ba'],['ت','Ta','تاء','ta'],['ث','Tsa','ثاء','tsa'],['ج','Jim','جيم','jim'],['ح','Ḥa','حاء','hha'],['خ','Kha','خاء','kha'],
+    ['د','Dal','دال','dal'],['ذ','Dzal','ذال','dzal'],['ر','Ra','راء','ra'],['ز','Zai','زاي','zai'],['س','Sin','سين','sin'],['ش','Syin','شين','syin'],['ص','Shad','صاد','shad'],['ض','Dhad','ضاد','dhad'],
+    ['ط','Tha','طاء','tha'],['ظ','Zha','ظاء','zha'],['ع','‘Ain','عين','ain'],['غ','Ghain','غين','ghain'],['ف','Fa','فاء','fa'],['ق','Qaf','قاف','qaf'],
+    ['ك','Kaf','كاف','kaf'],['ل','Lam','لام','lam'],['م','Mim','ميم','mim'],['ن','Nun','نون','nun'],['و','Wau','واو','wau'],['ه','Ha','هاء','ha'],['ء','Hamzah','همزة','hamzah'],['ي','Ya','ياء','ya']
+  ].map(([g, n, a, f]) => ({ g, n, a, f }));
+  const BY = Object.fromEntries(LETTERS.map(l => [l.g, l]));
+  const FAMILIES = ['ب ت ث','ج ح خ','د ذ','ر ز','س ش','ص ض','ط ظ','ع غ','ف ق'].map(s => s.split(' '));
+  // Huruf yang tidak bisa menyambung ke huruf sesudahnya.
+  const NJ = new Set(['ا','د','ذ','ر','ز','و','ء']);
+  const ZWJ = '‍';
+
+  // [nama file rekaman kata (audio/kata/<id>.mp3), kata berharakat, arti, gambar]
+  const WORDS = [
+    ['yad','يَد','Tangan','✋'],['fam','فَم','Mulut','👄'],['bab','بَاب','Pintu','🚪'],['qalam','قَلَم','Pena','🖊️'],['bait','بَيْت','Rumah','🏠'],
+    ['syams','شَمْس','Matahari','☀️'],['qamar','قَمَر','Bulan','🌙'],['najm','نَجْم','Bintang','⭐'],['samak','سَمَك','Ikan','🐟'],['fil','فِيل','Gajah','🐘'],
+    ['jamal','جَمَل','Unta','🐫'],['laban','لَبَن','Susu','🥛'],['khubz','خُبْز','Roti','🍞'],['mauz','مَوْز','Pisang','🍌'],['ain','عَيْن','Mata','👁️'],
+    ['qadam','قَدَم','Kaki','🦶'],['dik','دِيك','Ayam Jago','🐓'],['tsaub','ثَوْب','Baju','👕'],['hut','حُوت','Ikan Paus','🐋'],['thair','طَيْر','Burung','🐦'],
+    ['ghaim','غَيْم','Awan','☁️'],['bahr','بَحْر','Laut','🌊'],['nar','نَار','Api','🔥'],['tsalj','ثَلْج','Salju','❄️'],['inab','عِنَب','Anggur','🍇'],
+    ['bashal','بَصَل','Bawang','🧅'],['dzahab','ذَهَب','Emas','🥇'],['walad','وَلَد','Anak Laki-laki','👦'],['bint','بِنْت','Anak Perempuan','👧'],['shaqr','صَقْر','Elang','🦅'],
+    ['zhaby','ظَبْي','Kijang','🦌'],['mathar','مَطَر','Hujan','🌧️'],['jabal','جَبَل','Gunung','⛰️'],['nahr','نَهْر','Sungai','🏞️'],['ward','وَرْد','Bunga Mawar','🌹'],
+    ['namir','نَمِر','Harimau','🐯'],['qird','قِرْد','Monyet','🐒'],['baidh','بَيْض','Telur','🥚'],
+    ['kitab','كِتَاب','Buku','📖'],['masjid','مَسْجِد','Masjid','🕌'],['dhifda','ضِفْدَع','Katak','🐸'],['sarir','سَرِير','Tempat Tidur','🛏️'],['qamish','قَمِيص','Kemeja','👔'],
+    ['miftah','مِفْتَاح','Kunci','🔑'],['kharuf','خَرُوف','Domba','🐑'],['tsalab','ثَعْلَب','Rubah','🦊'],['khatam','خَاتَم','Cincin','💍'],['qithar','قِطَار','Kereta','🚂'],
+    ['hishan','حِصَان','Kuda','🐎'],['dulfin','دُلْفِين','Lumba-lumba','🐬'],['fustan','فُسْتَان','Gaun','👗']
+  ].map(([id, w, m, e]) => { const bare = w.replace(/[ً-ْ]/g, ''); return { id, w, m, e, letters: [...bare] }; });
+
+  const PAL = ['#e0553a', '#2a7fc0', '#1f9254', '#9b4fd0', '#d99400', '#d6457f'];
+  const STAR_PATH = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
+  const PRAISE = ['Masya Allah, hebat!', 'Pintar sekali!', 'Barakallah, benar!', 'Wah, hurufnya bersambung!', 'Alhamdulillah, jadi kata!'];
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), rail = $('rail'), tray = $('tray');
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const S = { muted: false, paused: false, busy: false, spelling: false, opts: { len: 'short', hint: 'see', count: 5 }, list: [], wi: 0, filled: 0, mistakes: 0, miss: 0, cars: [], done: [], merged: false };
+
+  /* ---------- suara ---------- */
+  let ac;
+  function actx() {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(f, dur, type = 'sine', vol = .2, when = 0, slide) {
+    const a = actx(); if (!a || S.muted) return;
+    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .03);
+  }
+  const sfx = {
+    click: () => tone(620, .12, 'triangle', .16, 0, 880),
+    bad: () => tone(240, .3, 'sine', .14, 0, 170),
+    join: () => { tone(330, .12, 'square', .05); tone(330, .12, 'square', .05, .14); tone(523, .35, 'triangle', .16, .3, 784); },
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .28, 'triangle', .16, i * .12))
+  };
+
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  const arVoice = () => voices.find(v => /^ar/i.test(v.lang));
+
+  // Rekaman suara guru; suara bawaan perangkat hanya cadangan.
+  const clips = {}; let cur = null; const missing = new Set();
+  function stopVoice() { if (cur) { cur.pause(); cur = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+  function playClip(src, cap) {
+    return new Promise(res => {
+      if (S.muted) { setTimeout(() => res(true), 450); return; }
+      stopVoice();
+      const a = clips[src] || (clips[src] = new Audio(src));
+      let t, fin = false;
+      const done = ok => { if (fin) return; fin = true; clearTimeout(t); a.onended = null; res(ok); };
+      try { a.currentTime = 0; } catch (e) {}
+      cur = a; a.onended = () => done(true);
+      t = setTimeout(() => done(true), cap);
+      const p = a.play();
+      if (p && p.catch) p.catch(() => done(false));
+    });
+  }
+  function speak(text, voice, lang) {
+    return new Promise(res => {
+      if (S.muted || !('speechSynthesis' in window)) { res(); return; }
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang || 'id-ID';
+        u.rate = .75; u.pitch = 1.1;
+        const t = setTimeout(res, 2600);
+        u.onend = u.onerror = () => { clearTimeout(t); res(); };
+        speechSynthesis.speak(u);
+      } catch (e) { res(); }
+    });
+  }
+  function sayLetter(L) {
+    return playClip('audio/' + L.f + '.mp3', 1400).then(ok => {
+      if (ok) return;
+      const v = arVoice();
+      return speak(v ? L.a : 'Huruf ' + L.n.replace('‘', ''), v);
+    });
+  }
+  // Rekaman kata (opsional): audio/kata/<id>.mp3. Kalau belum ada, pakai suara Arab perangkat bila tersedia.
+  function sayWord(W) {
+    const fallback = () => { const v = arVoice(); return v ? speak(W.w, v) : wait(200); };
+    if (missing.has(W.id)) return fallback();
+    return playClip('audio/kata/' + W.id + '.mp3', 3000).then(ok => { if (!ok) { missing.add(W.id); return fallback(); } });
+  }
+
+  function drawMute() {
+    $('muteBtn').innerHTML = S.muted
+      ? '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path d="M16 9l5 6M21 9l-5 6" stroke="#d64545" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1d3557" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    $('muteBtn').setAttribute('aria-pressed', S.muted);
+    $('muteBtn').setAttribute('aria-label', S.muted ? 'Nyalakan suara' : 'Matikan suara');
+  }
+
+  /* ---------- tampilan ---------- */
+  function clouds() {
+    const box = $('clouds'); box.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const c = document.createElement('div'); c.className = 'cloud';
+      const w = 90 + Math.random() * 80;
+      Object.assign(c.style, { width: w + 'px', top: (4 + i * 7 + Math.random() * 4) + '%', left: 0, animationDuration: (60 + Math.random() * 50) + 's', animationDelay: (-Math.random() * 90) + 's' });
+      box.append(c);
+    }
+  }
+  let toastT;
+  function toast(html, kind = '', top = false) {
+    const w = $('toastWrap'); w.innerHTML = '';
+    const t = document.createElement('div'); t.className = 'toast ' + kind + (top ? ' top' : ''); t.innerHTML = html; t.setAttribute('role', 'status');
+    w.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+  }
+  const ar = s => `<span class="ar">${s}</span>`;
+
+  // Bentuk sambung: ZWJ memaksa browser memakai bentuk awal/tengah/akhir di tiap gerbong.
+  function form(L, i) {
+    const prev = i > 0 && !NJ.has(L[i - 1]) && L[i] !== 'ء';
+    const next = i < L.length - 1 && !NJ.has(L[i]);
+    return (prev ? ZWJ : '') + L[i] + (next ? ZWJ : '');
+  }
+
+  /* ---------- alur ---------- */
+  function readOpts() {
+    const f = $('menuForm');
+    S.opts = { len: f.len.value, hint: f.hint.value, count: +f.count.value };
+    try { localStorage.setItem('sambung-opts', JSON.stringify(S.opts)); } catch (e) {}
+  }
+  function loadOpts() {
+    try {
+      const o = JSON.parse(localStorage.getItem('sambung-opts') || 'null'); if (!o) return;
+      const f = $('menuForm');
+      ['len', 'hint', 'count'].forEach(k => { const r = [...f[k]].find(x => x.value === String(o[k])); if (r) r.checked = true; });
+    } catch (e) {}
+  }
+
+  function startRound() {
+    const pool = WORDS.filter(W => S.opts.len === 'mix' || (S.opts.len === 'short' ? W.letters.length <= 3 : W.letters.length >= 4));
+    S.list = shuffle(pool).slice(0, S.opts.count);
+    if (S.opts.len === 'mix') S.list.sort((a, b) => a.letters.length - b.letters.length);
+    S.wi = 0; S.mistakes = 0; S.done = [];
+    ['menu', 'endOv', 'pauseOv'].forEach(id => $(id).hidden = true);
+    $('hud').hidden = false; $('play').hidden = false; S.paused = false;
+    showWord();
+  }
+
+  function distractors(W) {
+    const inWord = new Set(W.letters), out = [];
+    const fam = shuffle(FAMILIES.filter(f => f.some(c => inWord.has(c))).flat().filter(c => !inWord.has(c)));
+    if (fam.length) out.push(fam[0]);
+    const rest = shuffle(LETTERS.map(l => l.g).filter(c => !inWord.has(c) && !out.includes(c) && c !== 'ء'));
+    while (out.length < 2) out.push(rest.pop());
+    return out;
+  }
+
+  function showWord() {
+    const W = S.list[S.wi];
+    S.filled = 0; S.miss = 0; S.busy = false; S.merged = false;
+    $('pEmoji').textContent = W.e; $('pMean').textContent = W.m;
+    $('progress').textContent = `${S.wi + 1}/${S.list.length}`;
+    $('dirHint').hidden = S.wi > 1;
+    rail.className = 'rail ar'; rail.innerHTML = '';
+    S.cars = W.letters.map(ch => {
+      const el = document.createElement('div'); el.className = 'car empty';
+      const g = document.createElement('span'); g.className = 'g'; el.append(g); rail.append(el);
+      return { el, g, ch };
+    });
+    tray.innerHTML = '';
+    shuffle([...W.letters, ...distractors(W)]).forEach(ch => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+      b.textContent = ch; b.setAttribute('aria-label', 'Huruf ' + BY[ch].n.replace('‘', ''));
+      b.addEventListener('click', () => tap(b));
+      tray.append(b);
+    });
+    $('result').hidden = true; tray.hidden = false;
+    activate(true);
+  }
+
+  function activate(first) {
+    S.cars.forEach((c, i) => {
+      if (i < S.filled) return;
+      const see = S.opts.hint === 'see';
+      c.g.textContent = see ? c.ch : '?';
+      c.g.classList.toggle('q', !see);
+      c.el.classList.toggle('active', i === S.filled);
+    });
+    const need = S.cars[S.filled].ch;
+    const a = S.cars[S.filled].el;
+    a.setAttribute('aria-label', 'Gerbong ' + (S.filled + 1) + (S.opts.hint === 'see' ? ': huruf ' + BY[need].n : ''));
+    if (S.opts.hint === 'ear' || first) setTimeout(() => { if (!S.paused && S.cars[S.filled] && S.cars[S.filled].ch === need && !S.busy) sayLetter(BY[need]); }, first ? 600 : 450);
+  }
+
+  async function tap(b) {
+    if (S.busy || S.paused || S.filled >= S.cars.length) return;
+    actx();
+    const car = S.cars[S.filled], need = car.ch, ch = b.textContent;
+    sayLetter(BY[ch]);
+    if (ch === need) {
+      S.busy = true;
+      tray.querySelectorAll('.hint').forEach(x => x.classList.remove('hint'));
+      await fly(b, car);
+      b.classList.add('used'); b.disabled = true;
+      car.el.classList.remove('empty', 'active'); car.el.classList.add('filled');
+      car.g.textContent = need; car.g.classList.remove('q');
+      sfx.click();
+      S.filled++; S.miss = 0;
+      if (S.filled === S.cars.length) await finishWord();
+      else { S.busy = false; activate(false); }
+    } else {
+      S.mistakes++; S.miss++;
+      sfx.bad();
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      const L = BY[ch], N = BY[need];
+      toast(S.opts.hint === 'see' ? `Itu ${ar(ch)} ${L.n}. Cari ${ar(need)} ${N.n} ya!` : `Itu ${ar(ch)} ${L.n}. Dengarkan lagi ya!`, 'bad');
+      setTimeout(() => { if (!S.busy && S.cars[S.filled] && S.cars[S.filled].ch === need) sayLetter(N); }, 1300);
+      if (S.miss >= 2) { const t = [...tray.children].find(x => !x.disabled && x.textContent === need); if (t) t.classList.add('hint'); }
+    }
+  }
+
+  function fly(b, car) {
+    b.classList.remove('hint', 'shake');
+    if (reduced) { b.style.visibility = 'hidden'; return Promise.resolve(); }
+    const a = b.getBoundingClientRect(), z = car.el.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const c = b.cloneNode(true); c.className = 'tile flying'; c.removeAttribute('aria-label');
+    Object.assign(c.style, { left: a.left - st.left + 'px', top: a.top - st.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    stage.append(c); b.style.visibility = 'hidden';
+    const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2);
+    const s = Math.max(1, parseFloat(getComputedStyle(rail).fontSize) / parseFloat(getComputedStyle(b).fontSize) * .85);
+    const anim = c.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: .6 }], { duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)' });
+    // Batas waktu: animasi bisa tertahan kalau tab sedang tidak terlihat.
+    return Promise.race([anim.finished.catch(() => {}), wait(650)]).then(() => c.remove());
+  }
+
+  function merge() {
+    const L = S.cars.map(c => c.ch);
+    S.cars.forEach((c, i) => { c.g.textContent = form(L, i); c.g.style.color = PAL[i % PAL.length]; });
+    const ws = S.cars.map(c => c.g.getBoundingClientRect().width);
+    S.cars.forEach(c => { c.el.style.width = c.el.getBoundingClientRect().width + 'px'; });
+    void rail.offsetWidth;
+    rail.classList.add('joined');
+    S.cars.forEach((c, i) => { c.el.style.width = Math.ceil(ws[i]) + 'px'; });
+    sfx.join();
+    S.merged = true;
+    return wait(reduced ? 80 : 800);
+  }
+
+  async function finishWord() {
+    const W = S.list[S.wi];
+    await wait(250);
+    await merge();
+    S.done.push(W);
+    toast(pick(PRAISE), 'good', true);
+    const pcs = W.letters.map((ch, i) => `<span class="pc" style="color:${PAL[i % PAL.length]}">${ch}</span>`).join('<span class="op">+</span>');
+    $('spellLine').innerHTML = `${pcs}<span class="op">=</span><span class="word">${W.w}</span>`;
+    $('spellLine').setAttribute('aria-label', W.letters.map(c => BY[c].n).join(', ') + ' menjadi ' + W.m);
+    const stop = [...new Set(W.letters.filter((c, i) => i < W.letters.length - 1 && NJ.has(c)))];
+    $('note').hidden = !stop.length;
+    if (stop.length) $('note').innerHTML = `Huruf ${stop.map(ar).join(' ')} tidak bisa menyambung ke huruf sesudahnya, jadi ada jarak kecil.`;
+    tray.hidden = true; $('result').hidden = false;
+    $('nextBtn').textContent = S.wi === S.list.length - 1 ? 'Selesai' : 'Lanjut';
+    await spell();
+  }
+
+  async function spell() {
+    if (S.spelling) return;
+    S.spelling = true; $('spellBtn').disabled = $('nextBtn').disabled = true;
+    const W = S.list[S.wi], pcs = [...$('spellLine').querySelectorAll('.pc')];
+    for (let i = 0; i < S.cars.length; i++) {
+      if (S.paused) await until(() => !S.paused);
+      S.cars[i].el.classList.add('lit'); pcs[i] && pcs[i].classList.add('lit');
+      await sayLetter(BY[S.cars[i].ch]);
+      S.cars[i].el.classList.remove('lit'); pcs[i] && pcs[i].classList.remove('lit');
+      await wait(120);
+    }
+    const word = $('spellLine').querySelector('.word');
+    rail.classList.add('lit'); word.classList.add('lit');
+    await sayWord(W);
+    await wait(350);
+    rail.classList.remove('lit'); word.classList.remove('lit');
+    S.spelling = false; $('spellBtn').disabled = $('nextBtn').disabled = false;
+  }
+  const until = cond => new Promise(r => { const t = setInterval(() => { if (cond()) { clearInterval(t); r(); } }, 150); });
+
+  function next() {
+    if (S.spelling) return;
+    stopVoice();
+    S.wi++;
+    if (S.wi >= S.list.length) end(); else showWord();
+  }
+
+  function end() {
+    const n = S.list.length, m = S.mistakes;
+    const stars = m <= 1 ? 3 : m <= n ? 2 : 1;
+    $('stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < stars ? 'on' : ''}"><path d="${STAR_PATH}"/></svg>`).join('');
+    $('stars').setAttribute('aria-label', stars + ' bintang');
+    $('endMsg').textContent = `Kamu sudah menyambung ${n} kata menjadi kereta kata` + (m ? ` (${m} kali salah pilih).` : ' tanpa salah!');
+    $('train').innerHTML = '<div class="loco" aria-hidden="true">🚂</div>' + S.done.map((W, i) =>
+      `<div class="wagon" style="animation-delay:${.15 + i * .12}s"><span class="e" aria-hidden="true">${W.e}</span><span class="w ar">${W.w}</span><small>${W.m}</small></div>`).join('');
+    $('play').hidden = true; $('hud').hidden = true; $('endOv').hidden = false;
+    sfx.win();
+  }
+
+  function toMenu() {
+    stopVoice(); S.paused = false;
+    ['endOv', 'pauseOv', 'hud', 'play'].forEach(id => $(id).hidden = true);
+    $('menu').hidden = false;
+  }
+
+  /* ---------- tombol ---------- */
+  $('menuForm').addEventListener('submit', e => { e.preventDefault(); actx(); readOpts(); startRound(); });
+  $('sayBtn').addEventListener('click', () => {
+    actx();
+    if (S.merged) spell();
+    else if (S.cars[S.filled]) sayLetter(BY[S.cars[S.filled].ch]);
+  });
+  $('spellBtn').addEventListener('click', spell);
+  $('nextBtn').addEventListener('click', next);
+  $('pauseBtn').addEventListener('click', () => { S.paused = true; stopVoice(); $('pauseOv').hidden = false; });
+  $('resumeBtn').addEventListener('click', () => { S.paused = false; $('pauseOv').hidden = true; });
+  $('menuBtn').addEventListener('click', toMenu);
+  $('againBtn').addEventListener('click', () => { actx(); startRound(); });
+  $('toMenuBtn').addEventListener('click', toMenu);
+  $('muteBtn').addEventListener('click', () => { S.muted = !S.muted; if (S.muted) stopVoice(); drawMute(); });
+
+  loadOpts(); drawMute(); clouds();
+  window.__sambung = { S, WORDS, form };
+})();
+</script>
